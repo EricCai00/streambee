@@ -143,6 +143,7 @@ class TrackRepositoryImpl(
     is TrackQuery.All -> dao.getAllTrackPaths()
     is TrackQuery.Genre -> dao.getGenreTrackPaths(query.genre)
     is TrackQuery.Artist -> dao.getArtistTrackPaths(query.artist)
+    is TrackQuery.ArtistGroup -> dao.getArtistGroupTrackPaths(query.key)
     is TrackQuery.Album -> dao.getAlbumTrackPaths(query.album, query.artist)
   }
 

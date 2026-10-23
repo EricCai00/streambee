@@ -64,6 +64,8 @@ object SettingsDataStore {
     val LIBRARY_TRACK_DEFAULT_ACTION = stringPreferencesKey("mbrc.library_track_default")
     val ENABLED_LIBRARY_VIEWS = stringSetPreferencesKey("mbrc.library.enabled_views")
     val ALBUM_ARTISTS_ONLY = booleanPreferencesKey("mbrc.settings.album_artist_only")
+    val GROUP_ARTISTS_BY_SORT_ALBUM_ARTIST =
+      booleanPreferencesKey("mbrc.library.group_by_sort_album_artist")
     val INDEXED_LIBRARY_SCROLLBAR = booleanPreferencesKey("mbrc.library.indexed_scrollbar")
     val ALBUM_LIST_PLAY_BUTTON = booleanPreferencesKey("mbrc.library.album_list_play_button")
     val ALBUM_GRID_PLAY_BUTTON = booleanPreferencesKey("mbrc.library.album_grid_play_button")
@@ -93,6 +95,7 @@ object SettingsDataStore {
     const val LIBRARY_TRACK_DEFAULT_ACTION = "now"
     val ENABLED_LIBRARY_VIEWS: Set<String> = LibraryView.DEFAULT.mapTo(linkedSetOf()) { it.value }
     const val ALBUM_ARTISTS_ONLY = false
+    const val GROUP_ARTISTS_BY_SORT_ALBUM_ARTIST = false
     const val INDEXED_LIBRARY_SCROLLBAR = true
     const val ALBUM_LIST_PLAY_BUTTON = true
     const val ALBUM_GRID_PLAY_BUTTON = false

@@ -2,6 +2,7 @@ package com.kelsos.mbrc.feature.library
 
 import com.kelsos.mbrc.core.common.playback.LocalPlaybackController
 import com.kelsos.mbrc.core.data.library.album.AlbumRepository
+import com.kelsos.mbrc.core.data.library.artist.ArtistGroupingRepository
 import com.kelsos.mbrc.core.data.library.artist.ArtistRepository
 import com.kelsos.mbrc.core.data.library.genre.GenreRepository
 import com.kelsos.mbrc.core.data.library.grouping.LibraryGroupingRepository
@@ -11,6 +12,7 @@ import com.kelsos.mbrc.feature.library.albums.AlbumRepositoryImpl
 import com.kelsos.mbrc.feature.library.albums.ArtistAlbumsViewModel
 import com.kelsos.mbrc.feature.library.albums.BrowseAlbumViewModel
 import com.kelsos.mbrc.feature.library.albums.GenreAlbumsViewModel
+import com.kelsos.mbrc.feature.library.artists.ArtistGroupingRepositoryImpl
 import com.kelsos.mbrc.feature.library.artists.ArtistRepositoryImpl
 import com.kelsos.mbrc.feature.library.artists.BrowseArtistViewModel
 import com.kelsos.mbrc.feature.library.artists.GenreArtistsViewModel
@@ -62,6 +64,7 @@ val libraryModule = module {
   singleOf(::GenreRepositoryImpl) { bind<GenreRepository>() }
   singleOf(::LibraryGroupingRepositoryImpl) { bind<LibraryGroupingRepository>() }
   singleOf(::ArtistRepositoryImpl) { bind<ArtistRepository>() }
+  singleOf(::ArtistGroupingRepositoryImpl) { bind<ArtistGroupingRepository>() }
   singleOf(::AlbumRepositoryImpl) { bind<AlbumRepository>() }
   singleOf(::TrackRepositoryImpl) { bind<TrackRepository>() }
 

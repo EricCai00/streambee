@@ -29,7 +29,12 @@ abstract class BaseArtistViewModel(
         return@launch
       }
 
-      val result = queueHandler.queueArtist(queue, artist.artist)
+      val groupKey = artist.groupKey
+      val result = if (groupKey != null) {
+        queueHandler.queueArtistGroup(queue, groupKey)
+      } else {
+        queueHandler.queueArtist(queue, artist.artist)
+      }
 
       val message =
         if (result.isSuccess) {

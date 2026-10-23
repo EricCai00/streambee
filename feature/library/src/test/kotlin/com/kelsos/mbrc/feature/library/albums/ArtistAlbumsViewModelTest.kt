@@ -1,3 +1,5 @@
+@file:OptIn(kotlinx.coroutines.ExperimentalCoroutinesApi::class)
+
 package com.kelsos.mbrc.feature.library.albums
 
 import androidx.paging.PagingData
@@ -17,14 +19,18 @@ import com.kelsos.mbrc.core.common.utilities.AppError
 import com.kelsos.mbrc.core.common.utilities.Outcome
 import com.kelsos.mbrc.core.data.library.album.Album
 import com.kelsos.mbrc.core.data.library.album.AlbumRepository
+import com.kelsos.mbrc.core.data.library.artist.ArtistGroupingRepository
 import com.kelsos.mbrc.core.queue.Queue
 import com.kelsos.mbrc.feature.library.queue.QueueHandler
 import io.mockk.coEvery
 import io.mockk.coVerify
 import io.mockk.every
 import io.mockk.mockk
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
+import kotlinx.coroutines.test.setMain
 import org.junit.After
 import org.junit.Before
 import org.junit.Test
@@ -41,6 +47,7 @@ class ArtistAlbumsViewModelTest : KoinTest {
   private val testModule =
     module {
       single<AlbumRepository> { mockk(relaxed = true) }
+      single<ArtistGroupingRepository> { mockk(relaxed = true) }
       single<QueueHandler> { mockk(relaxed = true) }
       single<ConnectionStateFlow> { mockk(relaxed = true) }
       single<LibrarySettings> { mockk(relaxed = true) }
@@ -52,14 +59,17 @@ class ArtistAlbumsViewModelTest : KoinTest {
   private val queueHandler: QueueHandler by inject()
   private val connectionStateFlow: ConnectionStateFlow by inject()
   private val librarySettings: LibrarySettings by inject()
+  private val artistGroups: ArtistGroupingRepository by inject()
 
   @Before
   fun setUp() {
+    Dispatchers.setMain(testDispatcher)
     startKoin {
       modules(listOf(testModule, testDispatcherModule))
     }
 
     // Setup default mocks
+    every { librarySettings.groupArtistsBySortAlbumArtistFlow } returns flowOf(false)
     every { repository.getAlbumsByArtist(any(), any(), any()) } returns flowOf(PagingData.empty())
     every { librarySettings.libraryTrackDefaultActionFlow } returns flowOf(TrackAction.PlayNow)
     every { librarySettings.albumSortPreferenceFlow } returns flowOf(
@@ -71,7 +81,50 @@ class ArtistAlbumsViewModelTest : KoinTest {
   @After
   fun tearDown() {
     stopKoin()
+    Dispatchers.resetMain()
   }
+
+  @Test
+  fun `explicit group navigation uses membership while ordinary routes stay unchanged`() =
+    runTest(testDispatcher) {
+      every { artistGroups.albums(any(), any(), any()) } returns
+        flowOf(PagingData.from(listOf(Album(1, "David Bowie", "Low", null))))
+      viewModel.albums.test {
+        viewModel.load("David Bowie", "Bowie, David")
+        awaitItem()
+        coVerify(exactly = 1) {
+          artistGroups.albums("Bowie, David", AlbumSortField.NAME, SortOrder.ASC)
+        }
+        viewModel.load("Original")
+        awaitItem()
+        coVerify(exactly = 1) {
+          repository.getAlbumsByArtist("Original", AlbumSortField.NAME, SortOrder.ASC)
+        }
+        cancelAndIgnoreRemainingEvents()
+      }
+    }
+
+  @Test
+  fun `raw artist links resolve unique aliases only when grouping is enabled`() =
+    runTest(testDispatcher) {
+      every { librarySettings.groupArtistsBySortAlbumArtistFlow } returns flowOf(true)
+      every { artistGroups.available } returns flowOf(true)
+      coEvery { artistGroups.resolveAlias("D.A.D") } returns "D-A-D"
+      coEvery { artistGroups.resolveAlias("Ambiguous") } returns null
+      every { artistGroups.albums(any(), any(), any()) } returns
+        flowOf(PagingData.from(listOf(Album(1, "D.A.D", "Record", null))))
+      viewModel.albums.test {
+        viewModel.load("D.A.D")
+        awaitItem()
+        coVerify(exactly = 1) { artistGroups.albums("D-A-D", AlbumSortField.NAME, SortOrder.ASC) }
+        viewModel.load("Ambiguous")
+        awaitItem()
+        coVerify(exactly = 1) {
+          repository.getAlbumsByArtist("Ambiguous", AlbumSortField.NAME, SortOrder.ASC)
+        }
+        cancelAndIgnoreRemainingEvents()
+      }
+    }
 
   @Test
   fun queueShouldEmitNetworkUnavailableWhenNotConnected() {

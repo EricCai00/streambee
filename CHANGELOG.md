@@ -3,13 +3,20 @@ Changelog
 
 ## [Unreleased]
 
+## [2.4.0] - 2026-10-23
+
 ### Added
-- Adds an optional Year library view with decade, year, and album drill-down navigation.
-- Adds an optional Language library view with language, genre-category, and album drill-down navigation, backed by MusicBee Language metadata.
-- Lets users choose which of the six Library views are visible, while preserving Genres, Artists, Albums, and Tracks as the default selection.
+- Adds optional Year browsing by decade and year, and Language browsing with genre-category and album drill-downs using MusicBee metadata.
+- Adds an off-by-default "Group artists by Sort Album Artist" setting. Artist aliases can share one group while searches, album navigation, and group queues preserve original metadata and cover identities. Missing or conflicting sort values fall back to Album Artist.
+- Lets users choose which Library views are visible, with Genres, Artists, Albums, and Tracks enabled by default.
 
 ### Changed
-- Simplifies track overflow menus by removing redundant play actions, adding album, artist, and genre navigation, and using text-only actions in the Queue.
+- Shows four or fewer Library tabs evenly across the screen; additional tabs scroll with compact spacing and no extra edge padding.
+- Simplifies track and queue menus, adds album/artist/genre shortcuts, and combines sequential, repeat-all, repeat-one, and shuffle into one playback-mode control.
+
+### Fixed
+- Speeds up Artists and genre-artist browsing and search in large libraries while preserving separate entries for collaborating artists.
+- Preserves cached library data, connections, and playback history when updating from 2.3.0 or the 2.4.0 development builds.
 
 ## [2.3.0] - 2026-09-03
 ### Added

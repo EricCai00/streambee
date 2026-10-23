@@ -1,5 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <string name="setting_group_artists_by_sort_album_artist">Group artists by Sort Album Artist</string>
+    <string name="setting_group_artists_by_sort_album_artist_summary">Combine artist aliases using MusicBee’s Sort Album Artist. Update the plugin and sync your library first. Missing values use Album Artist; original song and album tags stay unchanged.</string>
     <string name="setting_indexed_library_scrollbar">Indexed library scrollbar</string>
     <string name="setting_indexed_library_scrollbar_summary">Show the year or first letter while dragging. Turn this off for a standard scrollbar.</string>
     <string name="setting_album_list_play_button">Play button in album lists</string>

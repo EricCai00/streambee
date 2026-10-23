@@ -18,10 +18,8 @@ import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Sync
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.PrimaryScrollableTabRow
 import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHostState
-import androidx.compose.material3.Tab
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -395,17 +393,11 @@ private fun LibraryContent(
   modifier: Modifier = Modifier
 ) {
   Column(modifier = modifier.fillMaxSize()) {
-    PrimaryScrollableTabRow(
-      selectedTabIndex = pagerState.currentPage.coerceAtMost(tabs.lastIndex)
-    ) {
-      tabs.forEachIndexed { index, tab ->
-        Tab(
-          selected = pagerState.currentPage == index,
-          onClick = { onTabClick(index) },
-          text = { Text(stringResource(tab.titleResId)) }
-        )
-      }
-    }
+    LibraryTabBar(
+      tabs = tabs,
+      selectedTabIndex = pagerState.currentPage.coerceAtMost(tabs.lastIndex),
+      onTabClick = onTabClick
+    )
 
     HorizontalPager(
       state = pagerState,

@@ -64,7 +64,10 @@ data class TrackDto(
   @Json(name = "loved")
   val loved: Boolean = false,
   @Json(name = "language")
-  val language: String = ""
+  val language: String = "",
+  // Missing on older plugins; an empty value from a new plugin is supported.
+  @Json(name = "sort_album_artist")
+  val sortAlbumArtist: String? = null
 )
 
 @JsonClass(generateAdapter = true)

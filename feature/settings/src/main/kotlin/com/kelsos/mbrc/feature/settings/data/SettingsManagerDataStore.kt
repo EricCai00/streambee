@@ -92,6 +92,12 @@ class SettingsManagerDataStore(
     preferences[PreferenceKeys.ALBUM_ARTISTS_ONLY] ?: DefaultValues.ALBUM_ARTISTS_ONLY
   }
 
+  override val groupArtistsBySortAlbumArtistFlow: Flow<Boolean> =
+    dataStore.data.map { preferences ->
+      preferences[PreferenceKeys.GROUP_ARTISTS_BY_SORT_ALBUM_ARTIST]
+        ?: DefaultValues.GROUP_ARTISTS_BY_SORT_ALBUM_ARTIST
+    }
+
   override val indexedLibraryScrollbarFlow: Flow<Boolean> = dataStore.data.map { preferences ->
     preferences[PreferenceKeys.INDEXED_LIBRARY_SCROLLBAR]
       ?: DefaultValues.INDEXED_LIBRARY_SCROLLBAR
@@ -196,6 +202,12 @@ class SettingsManagerDataStore(
   override suspend fun setShouldDisplayOnlyAlbumArtist(onlyAlbumArtist: Boolean) {
     dataStore.edit { preferences ->
       preferences[PreferenceKeys.ALBUM_ARTISTS_ONLY] = onlyAlbumArtist
+    }
+  }
+
+  override suspend fun setGroupArtistsBySortAlbumArtist(enabled: Boolean) {
+    dataStore.edit { preferences ->
+      preferences[PreferenceKeys.GROUP_ARTISTS_BY_SORT_ALBUM_ARTIST] = enabled
     }
   }
 

@@ -99,7 +99,10 @@ fun AppNavGraph(
         },
         onNavigateToArtistAlbums = { artist ->
           val encodedName = Uri.encode(artist.artist)
-          navController.navigate("artist_albums/${artist.id}/$encodedName")
+          val route = artist.groupKey?.let {
+            "artist_group_albums?groupKey=${Uri.encode(it)}&artistName=$encodedName"
+          } ?: "artist_albums/${artist.id}/$encodedName"
+          navController.navigate(route)
         },
         onNavigateToAlbumTracks = { album ->
           val encodedAlbum = Uri.encode(album.album)
@@ -248,25 +251,38 @@ fun AppNavGraph(
       )
     }
 
-    composable(
-      route = Screen.ArtistAlbums.ROUTE,
-      arguments = listOf(
+    val artistRoutes = listOf(
+      Screen.ArtistAlbums.ROUTE to listOf(
         navArgument("artistId") { type = NavType.LongType },
         navArgument("artistName") { type = NavType.StringType }
-      )
-    ) { backStackEntry ->
-      val artistName = backStackEntry.arguments?.getString("artistName").orEmpty()
-      ArtistAlbumsScreen(
-        artistName = artistName,
-        onNavigateBack = { navController.popBackStack() },
-        onNavigateToAlbumTracks = { album ->
-          val encodedAlbum = Uri.encode(album.album)
-          val encodedArtist = Uri.encode(album.artist)
-          navController.navigate("album_tracks/${album.id}/$encodedAlbum/$encodedArtist")
+      ),
+      "artist_group_albums?groupKey={groupKey}&artistName={artistName}" to listOf(
+        navArgument("groupKey") {
+          type = NavType.StringType
+          defaultValue = ""
         },
-        onNavigateToPlayer = { navController.navigate(Screen.Home.route) },
-        snackbarHostState = snackbarHostState
+        navArgument("artistName") {
+          type = NavType.StringType
+          defaultValue = ""
+        }
       )
+    )
+    artistRoutes.forEach { (route, arguments) ->
+      composable(route = route, arguments = arguments) { backStackEntry ->
+        val artistName = backStackEntry.arguments?.getString("artistName").orEmpty()
+        ArtistAlbumsScreen(
+          artistName = artistName,
+          groupKey = backStackEntry.arguments?.getString("groupKey"),
+          onNavigateBack = { navController.popBackStack() },
+          onNavigateToAlbumTracks = { album ->
+            val encodedAlbum = Uri.encode(album.album)
+            val encodedArtist = Uri.encode(album.artist)
+            navController.navigate("album_tracks/${album.id}/$encodedAlbum/$encodedArtist")
+          },
+          onNavigateToPlayer = { navController.navigate(Screen.Home.route) },
+          snackbarHostState = snackbarHostState
+        )
+      }
     }
 
     composable(
@@ -398,7 +414,10 @@ fun AppNavGraph(
         onNavigateBack = { navController.popBackStack() },
         onNavigateToArtistAlbums = { artist ->
           val encodedName = Uri.encode(artist.artist)
-          navController.navigate("artist_albums/${artist.id}/$encodedName")
+          val route = artist.groupKey?.let {
+            "artist_group_albums?groupKey=${Uri.encode(it)}&artistName=$encodedName"
+          } ?: "artist_albums/${artist.id}/$encodedName"
+          navController.navigate(route)
         },
         onNavigateToPlayer = { navController.navigate(Screen.Home.route) },
         snackbarHostState = snackbarHostState

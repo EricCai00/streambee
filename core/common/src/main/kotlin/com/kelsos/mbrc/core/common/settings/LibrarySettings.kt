@@ -9,12 +9,14 @@ import kotlinx.coroutines.flow.Flow
 interface LibrarySettings {
   val enabledLibraryViewsFlow: Flow<Set<LibraryView>>
   val shouldDisplayOnlyArtists: Flow<Boolean>
+  val groupArtistsBySortAlbumArtistFlow: Flow<Boolean>
   val libraryTrackDefaultActionFlow: Flow<TrackAction>
   val indexedLibraryScrollbarFlow: Flow<Boolean>
   val albumListPlayButtonFlow: Flow<Boolean>
   val albumGridPlayButtonFlow: Flow<Boolean>
   suspend fun setLibraryViewEnabled(view: LibraryView, enabled: Boolean)
   suspend fun setShouldDisplayOnlyAlbumArtist(onlyAlbumArtist: Boolean)
+  suspend fun setGroupArtistsBySortAlbumArtist(enabled: Boolean)
   suspend fun setIndexedLibraryScrollbar(enabled: Boolean)
   suspend fun setAlbumListPlayButton(enabled: Boolean)
   suspend fun setAlbumGridPlayButton(enabled: Boolean)

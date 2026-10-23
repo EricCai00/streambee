@@ -13,6 +13,8 @@ sealed class TrackQuery {
 
   data class Artist(val artist: String) : TrackQuery()
 
+  data class ArtistGroup(val key: String) : TrackQuery()
+
   object All : TrackQuery()
 }
 

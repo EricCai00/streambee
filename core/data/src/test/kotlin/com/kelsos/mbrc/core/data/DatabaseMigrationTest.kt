@@ -522,4 +522,41 @@ class DatabaseMigrationTest {
     cursor.close()
     db.close()
   }
+
+  @Test
+  fun migrate9To10PreservesMetadataAndAddsAnEmptyOptionalGroupingIndex() {
+    var db = helper.createDatabase(migrationTestDb, 9)
+    db.execSQL(
+      """
+      INSERT INTO track (artist, title, src, trackno, disc, album_artist, album, genre,
+        year, sortable_year, date_added, id, loved, language)
+      VALUES ('Singer', 'Title', 'old-path', 1, 1, 'Original', 'Record', 'Rock',
+        '2026', '2026', 123, 7, 1, 'English')
+    """
+    )
+    db.execSQL(
+      "INSERT INTO album (artist, album, cover, date_added, id) VALUES ('Original', 'Record', 'cover', 123, 5)"
+    )
+    db.close()
+    db = helper.runMigrationsAndValidate(migrationTestDb, 10, true, MIGRATION_9_10)
+    db.query("SELECT * FROM track WHERE id = 7").use { cursor ->
+      assertThat(cursor.moveToFirst()).isTrue()
+      assertThat(
+        cursor.getString(cursor.getColumnIndexOrThrow("album_artist"))
+      ).isEqualTo("Original")
+      assertThat(cursor.getString(cursor.getColumnIndexOrThrow("artist"))).isEqualTo("Singer")
+      assertThat(cursor.getString(cursor.getColumnIndexOrThrow("language"))).isEqualTo("English")
+      assertThat(cursor.getInt(cursor.getColumnIndexOrThrow("loved"))).isEqualTo(1)
+      assertThat(cursor.isNull(cursor.getColumnIndexOrThrow("sort_album_artist"))).isTrue()
+    }
+    db.query("SELECT cover FROM album WHERE id = 5").use { cursor ->
+      assertThat(cursor.moveToFirst()).isTrue()
+      assertThat(cursor.getString(0)).isEqualTo("cover")
+    }
+    db.query("SELECT count(*) FROM artist_group").use { cursor ->
+      cursor.moveToFirst()
+      assertThat(cursor.getInt(0)).isEqualTo(0)
+    }
+    db.close()
+  }
 }

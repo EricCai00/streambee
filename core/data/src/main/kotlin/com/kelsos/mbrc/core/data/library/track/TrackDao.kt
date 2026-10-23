@@ -90,6 +90,17 @@ interface TrackDao {
 
   @Query(
     """
+    SELECT track.src FROM artist_group_album m
+    INNER JOIN track ON track.album_artist = m.album_artist AND track.album = m.album
+    WHERE m.group_key = :key
+    ORDER BY track.album_artist COLLATE NOCASE ASC, track.album COLLATE NOCASE ASC,
+      track.disc ASC, track.trackno ASC, track.src ASC
+  """
+  )
+  fun getArtistGroupTrackPaths(key: String): List<String>
+
+  @Query(
+    """
     select src from track
     where album = :album and (
       :artist = '' or album_artist = :artist or artist = :artist or instr(

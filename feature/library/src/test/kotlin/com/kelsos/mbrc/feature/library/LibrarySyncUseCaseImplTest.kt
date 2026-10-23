@@ -11,6 +11,7 @@ import com.kelsos.mbrc.core.common.utilities.AppError
 import com.kelsos.mbrc.core.common.utilities.Outcome
 import com.kelsos.mbrc.core.data.cacheIsEmpty
 import com.kelsos.mbrc.core.data.library.album.AlbumRepository
+import com.kelsos.mbrc.core.data.library.artist.ArtistGroupingRepository
 import com.kelsos.mbrc.core.data.library.artist.ArtistRepository
 import com.kelsos.mbrc.core.data.library.genre.GenreRepository
 import com.kelsos.mbrc.core.data.library.track.TrackRepository
@@ -20,6 +21,7 @@ import com.kelsos.mbrc.feature.library.domain.LibrarySyncUseCase
 import com.kelsos.mbrc.feature.library.domain.LibrarySyncUseCaseImpl
 import com.kelsos.mbrc.feature.library.domain.SyncOutcome
 import io.mockk.coEvery
+import io.mockk.coVerify
 import io.mockk.mockk
 import java.net.SocketTimeoutException
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -50,6 +52,7 @@ class LibrarySyncUseCaseImplTest : KoinTest {
       singleOf(::LibrarySyncUseCaseImpl) { bind<LibrarySyncUseCase>() }
       single<GenreRepository> { mockk() }
       single<ArtistRepository> { mockk() }
+      single<ArtistGroupingRepository> { mockk(relaxed = true) }
       single<AlbumRepository> { mockk() }
       single<TrackRepository> { mockk() }
       single<PlaylistRepository> { mockk() }
@@ -61,6 +64,7 @@ class LibrarySyncUseCaseImplTest : KoinTest {
   private val albumRepository: AlbumRepository by inject()
   private val trackRepository: TrackRepository by inject()
   private val playlistRepository: PlaylistRepository by inject()
+  private val artistGroups: ArtistGroupingRepository by inject()
   private val sync: LibrarySyncUseCase by inject()
 
   @Before
@@ -211,6 +215,28 @@ class LibrarySyncUseCaseImplTest : KoinTest {
     coEvery { playlistRepository.count() } returns cached
     coEvery { albumRepository.coverCount() } returns cached
   }
+
+  @Test
+  fun `failed metadata sync never publishes a new grouping index`() = runTest(testDispatcher) {
+    mockCacheState(isEmpty = false)
+    mockFailedRepositoryResponse()
+    assertThat(sync.sync().isFailure).isTrue()
+    coVerify(exactly = 0) { artistGroups.rebuild() }
+  }
+
+  @Test
+  fun `successful sync refreshes grouping once after metadata has arrived`() =
+    runTest(testDispatcher) {
+      mockCacheState(isEmpty = false)
+      mockSuccessfulRepositoryResponse()
+      assertThat(sync.sync().isSuccess).isTrue()
+      io.mockk.coVerifyOrder {
+        trackRepository.getRemote(any())
+        playlistRepository.getRemote(any())
+        artistGroups.rebuild()
+      }
+      coVerify(exactly = 1) { artistGroups.rebuild() }
+    }
 
   private suspend fun wait() {
     delay(TASK_DELAY)

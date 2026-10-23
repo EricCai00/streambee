@@ -352,3 +352,45 @@ val MIGRATION_8_9 = object : Migration(8, 9) {
     db.execSQL("ALTER TABLE track ADD COLUMN language TEXT NOT NULL DEFAULT ''")
   }
 }
+
+val MIGRATION_9_10 = object : Migration(9, 10) {
+  override fun migrate(db: SupportSQLiteDatabase) {
+    db.execSQL("ALTER TABLE track ADD COLUMN sort_album_artist TEXT")
+    db.execSQL("CREATE INDEX track_album_artist_album_idx ON track (album_artist, album)")
+    db.execSQL(
+      """
+      CREATE TABLE artist_group (
+        group_key TEXT NOT NULL PRIMARY KEY,
+        display_name TEXT NOT NULL,
+        sort_name TEXT NOT NULL,
+        artwork_artist TEXT NOT NULL
+      )
+    """
+    )
+    db.execSQL(
+      """
+      CREATE TABLE artist_group_album (
+        group_key TEXT NOT NULL,
+        album_artist TEXT NOT NULL,
+        album TEXT NOT NULL,
+        PRIMARY KEY (group_key, album_artist, album),
+        FOREIGN KEY (group_key) REFERENCES artist_group (group_key) ON DELETE CASCADE
+      )
+    """
+    )
+    db.execSQL(
+      "CREATE INDEX artist_group_album_identity_idx ON artist_group_album (album_artist, album)"
+    )
+    db.execSQL(
+      """
+      CREATE TABLE artist_group_alias (
+        group_key TEXT NOT NULL,
+        alias TEXT NOT NULL,
+        PRIMARY KEY (group_key, alias),
+        FOREIGN KEY (group_key) REFERENCES artist_group (group_key) ON DELETE CASCADE
+      )
+    """
+    )
+    db.execSQL("CREATE INDEX artist_group_alias_name_idx ON artist_group_alias (alias)")
+  }
+}

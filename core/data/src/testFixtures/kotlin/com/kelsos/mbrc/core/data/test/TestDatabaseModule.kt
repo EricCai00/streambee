@@ -22,6 +22,7 @@ val testDatabaseModule =
     // DAOs
     single { get<Database>().albumDao() }
     single { get<Database>().artistDao() }
+    single { get<Database>().artistGroupingDao() }
     single { get<Database>().genreDao() }
     single { get<Database>().libraryGroupingDao() }
     single { get<Database>().trackDao() }

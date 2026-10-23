@@ -71,17 +71,18 @@ playback history and lyrics, and a paired
 ### Android app
 
 Download `StreamBee_X.Y.Z.apk` from
-[GitHub Releases](https://github.com/EricCai00/mbrc/releases) and open it on the Android device.
+[GitHub Releases](https://github.com/EricCai00/streambee/releases) and open it on the Android device.
 
 Official StreamBee APKs use the package name `com.ericcai.streambee` and a dedicated release signing key.
-Development builds use `com.ericcai.streambee.dev`, so a release and a development build can be installed
-side by side with separate data. Builds using the previous `com.kelsos.mbrc` package are treated as a
+Signed development updates can keep this package and use a `-devN` version suffix to preserve data.
+Use `githubDebug` with `com.ericcai.streambee.dev` only for an explicitly desired side-by-side install.
+Builds using the previous `com.kelsos.mbrc` package are treated as a
 separate app and can be removed after any data or settings that are still needed have been migrated.
 
 ### MusicBee plugin
 
 Install the matching plugin from the
-[StreamBee plugin repository](https://github.com/EricCai00/mbrc-plugin), restart MusicBee, and verify
+[StreamBee plugin repository](https://github.com/EricCai00/streambee-plugin), restart MusicBee, and verify
 that it appears under **Edit > Preferences > Plugins**.
 
 Create or select a connection in StreamBee using the computer's LAN address and the command port
@@ -121,7 +122,7 @@ DataStore, and Glance.
 | `githubRelease` | `com.ericcai.streambee` | Signed GitHub APK |
 | `playRelease` | `com.ericcai.streambee` | Signed Play build |
 
-Use `githubDebug` for day-to-day USB debugging. Release builds must be signed with the same private
+Use signed `githubRelease` builds for in-place USB updates. Release builds must be signed with the same private
 release key as earlier StreamBee releases; never commit signing credentials to Git.
 
 ### Common commands
@@ -136,7 +137,7 @@ release key as earlier StreamBee releases; never commit signing credentials to G
 ./gradlew verifyLocal
 
 # Build the privacy-focused APK
-./gradlew :app:assembleGithubRelease
+./gradlew :app:assembleGithubRelease -x :app:uploadCrashlyticsMappingFileGithubRelease
 
 # Formatting
 ./gradlew formatKotlin

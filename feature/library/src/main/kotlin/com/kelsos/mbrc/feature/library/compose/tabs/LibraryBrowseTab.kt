@@ -10,8 +10,8 @@ import androidx.paging.compose.LazyPagingItems
 import com.kelsos.mbrc.core.common.utilities.Outcome
 import com.kelsos.mbrc.core.ui.compose.PagingScrollbarStyle
 import com.kelsos.mbrc.core.ui.compose.QueueResultEffect
-import com.kelsos.mbrc.core.ui.compose.SwipeRefreshListScreen
 import com.kelsos.mbrc.core.ui.compose.SwipeRefreshGridScreen
+import com.kelsos.mbrc.core.ui.compose.SwipeRefreshListScreen
 import com.kelsos.mbrc.core.ui.compose.SwipeRefreshScreen
 import kotlinx.coroutines.flow.Flow
 

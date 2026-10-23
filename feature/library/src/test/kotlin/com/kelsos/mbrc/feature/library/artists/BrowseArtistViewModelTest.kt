@@ -1,3 +1,5 @@
+@file:OptIn(kotlinx.coroutines.ExperimentalCoroutinesApi::class)
+
 package com.kelsos.mbrc.feature.library.artists
 
 import androidx.paging.PagingData
@@ -16,6 +18,7 @@ import com.kelsos.mbrc.core.common.test.testDispatcherModule
 import com.kelsos.mbrc.core.common.utilities.AppError
 import com.kelsos.mbrc.core.common.utilities.Outcome
 import com.kelsos.mbrc.core.data.library.artist.Artist
+import com.kelsos.mbrc.core.data.library.artist.ArtistGroupingRepository
 import com.kelsos.mbrc.core.data.library.artist.ArtistRepository
 import com.kelsos.mbrc.core.queue.Queue
 import com.kelsos.mbrc.feature.library.LibrarySearchModel
@@ -25,9 +28,12 @@ import io.mockk.coEvery
 import io.mockk.coVerify
 import io.mockk.every
 import io.mockk.mockk
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
+import kotlinx.coroutines.test.setMain
 import org.junit.After
 import org.junit.Before
 import org.junit.Test
@@ -47,6 +53,7 @@ class BrowseArtistViewModelTest : KoinTest {
   private val testModule =
     module {
       single<ArtistRepository> { mockk(relaxed = true) }
+      single<ArtistGroupingRepository> { mockk(relaxed = true) }
       single<LibrarySyncUseCase> { mockk(relaxed = true) }
       single<QueueHandler> { mockk(relaxed = true) }
       single<ConnectionStateFlow> { mockk(relaxed = true) }
@@ -62,9 +69,11 @@ class BrowseArtistViewModelTest : KoinTest {
   private val connectionStateFlow: ConnectionStateFlow by inject()
   private val searchModel: LibrarySearchModel by inject()
   private val librarySettings: LibrarySettings by inject()
+  private val artistGroups: ArtistGroupingRepository by inject()
 
   @Before
   fun setUp() {
+    Dispatchers.setMain(testDispatcher)
     startKoin {
       modules(listOf(testModule, testDispatcherModule))
     }
@@ -72,6 +81,7 @@ class BrowseArtistViewModelTest : KoinTest {
     // Setup default mocks
     every { searchModel.term } returns searchTermFlow
     every { librarySettings.shouldDisplayOnlyArtists } returns shouldDisplayOnlyArtistsFlow
+    every { librarySettings.groupArtistsBySortAlbumArtistFlow } returns flowOf(false)
     every { repository.getAll() } returns flowOf(PagingData.empty())
     every { repository.getAll(any()) } returns flowOf(PagingData.empty())
     every { repository.getAlbumArtistsOnly(any()) } returns flowOf(PagingData.empty())
@@ -90,6 +100,7 @@ class BrowseArtistViewModelTest : KoinTest {
   @After
   fun tearDown() {
     stopKoin()
+    Dispatchers.resetMain()
   }
 
   @Test
@@ -302,4 +313,54 @@ class BrowseArtistViewModelTest : KoinTest {
       coVerify(exactly = 1) { librarySettings.setArtistSortPreference(newPreference) }
     }
   }
+
+  @Test
+  fun `switching grouping on and off restores the original browse and search results`() =
+    runTest(testDispatcher) {
+      val enabled = MutableStateFlow(false)
+      val original = listOf(Artist("D.A.D", 1), Artist("D-A-D", 2))
+      val grouped = listOf(Artist("D-A-D", 0, groupKey = "D-A-D"))
+      every { librarySettings.groupArtistsBySortAlbumArtistFlow } returns enabled
+      every { artistGroups.available } returns flowOf(true)
+      every { artistGroups.artists(any(), any(), null) } returns flowOf(grouped)
+      every { repository.getAlbumArtistsOnlyList(any()) } returns flowOf(original)
+      every { repository.searchAlbumArtistsList(any(), any()) } returns flowOf(original.take(1))
+      val model = viewModel
+      testDispatcher.scheduler.advanceUntilIdle()
+      assertThat(model.artists.value).isEqualTo(original)
+      enabled.value = true
+      testDispatcher.scheduler.advanceUntilIdle()
+      assertThat(model.artists.value).isEqualTo(grouped)
+      searchTermFlow.value = "D.A.D"
+      testDispatcher.scheduler.advanceUntilIdle()
+      assertThat(model.artists.value).isEqualTo(grouped)
+      enabled.value = false
+      testDispatcher.scheduler.advanceUntilIdle()
+      assertThat(model.artists.value).isEqualTo(original.take(1))
+    }
+
+  @Test
+  fun `enabling grouping before a supported sync keeps legacy results`() = runTest(testDispatcher) {
+    val original = listOf(Artist("Original", 1))
+    every { librarySettings.groupArtistsBySortAlbumArtistFlow } returns flowOf(true)
+    every { artistGroups.available } returns flowOf(false)
+    every { repository.getAlbumArtistsOnlyList(any()) } returns flowOf(original)
+    val model = viewModel
+    testDispatcher.scheduler.advanceUntilIdle()
+    assertThat(model.artists.value).isEqualTo(original)
+  }
+
+  @Test
+  fun `group queue uses the group key even when the display name differs`() =
+    runTest(testDispatcher) {
+      val artist = Artist("David Bowie", 0, groupKey = "Bowie, David")
+      coEvery { queueHandler.queueArtistGroup(Queue.Now, "Bowie, David") } returns
+        Outcome.Success(3)
+      viewModel.events.test {
+        viewModel.queue(Queue.Now, artist)
+        assertThat(awaitItem()).isEqualTo(ArtistUiMessage.QueueSuccess(3))
+      }
+      coVerify(exactly = 1) { queueHandler.queueArtistGroup(Queue.Now, "Bowie, David") }
+      coVerify(exactly = 0) { queueHandler.queueArtist(any(), any()) }
+    }
 }

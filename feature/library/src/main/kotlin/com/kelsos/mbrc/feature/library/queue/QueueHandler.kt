@@ -32,6 +32,9 @@ class QueueHandler(
   suspend fun queueArtist(type: Queue, artist: String): Outcome<Int> =
     queueQuery(type, TrackQuery.Artist(artist))
 
+  suspend fun queueArtistGroup(type: Queue, key: String): Outcome<Int> =
+    queueQuery(type, TrackQuery.ArtistGroup(key))
+
   suspend fun queueGenre(type: Queue, genre: String): Outcome<Int> =
     queueQuery(type, TrackQuery.Genre(genre))
 

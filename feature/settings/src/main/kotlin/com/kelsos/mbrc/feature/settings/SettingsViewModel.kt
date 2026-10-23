@@ -71,6 +71,10 @@ class SettingsViewModel(
   val albumGridPlayButtonEnabled: StateFlow<Boolean> = settingsManager.albumGridPlayButtonFlow
     .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), false)
 
+  val groupArtistsBySortAlbumArtistEnabled: StateFlow<Boolean> =
+    settingsManager.groupArtistsBySortAlbumArtistFlow
+      .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), false)
+
   val halfStarRatingEnabled: StateFlow<Boolean> = settingsManager.halfStarRatingFlow
     .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), false)
 
@@ -131,6 +135,12 @@ class SettingsViewModel(
   fun updateIndexedLibraryScrollbar(enabled: Boolean) {
     viewModelScope.launch {
       settingsManager.setIndexedLibraryScrollbar(enabled)
+    }
+  }
+
+  fun updateGroupArtistsBySortAlbumArtist(enabled: Boolean) {
+    viewModelScope.launch {
+      settingsManager.setGroupArtistsBySortAlbumArtist(enabled)
     }
   }
 

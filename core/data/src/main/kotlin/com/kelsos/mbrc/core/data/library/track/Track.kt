@@ -23,7 +23,13 @@ data class Track(
   val language: String = ""
 )
 
-@Entity(tableName = "track", indices = [Index("src", name = "track_src_index", unique = true)])
+@Entity(
+  tableName = "track",
+  indices = [
+    Index("src", name = "track_src_index", unique = true),
+    Index("album_artist", "album", name = "track_album_artist_album_idx")
+  ]
+)
 data class TrackEntity(
   @ColumnInfo
   val artist: String,
@@ -52,7 +58,9 @@ data class TrackEntity(
   @ColumnInfo
   val loved: Boolean = false,
   @ColumnInfo
-  val language: String = ""
+  val language: String = "",
+  @ColumnInfo(name = "sort_album_artist")
+  val sortAlbumArtist: String? = null
 )
 
 class TrackPath(val src: String, val id: Long)

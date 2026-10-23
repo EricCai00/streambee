@@ -271,6 +271,8 @@ private fun RatingSettingsSection(viewModel: SettingsViewModel) {
 private fun LibrarySettingsSection(viewModel: SettingsViewModel) {
   val trackDefaultAction by viewModel.trackDefaultAction.collectAsStateWithLifecycle()
   val enabledLibraryViews by viewModel.enabledLibraryViews.collectAsStateWithLifecycle()
+  val groupArtistsBySortAlbumArtist by
+    viewModel.groupArtistsBySortAlbumArtistEnabled.collectAsStateWithLifecycle()
   val indexedScrollbarEnabled by
     viewModel.indexedLibraryScrollbarEnabled.collectAsStateWithLifecycle()
   val albumListPlayButtonEnabled by
@@ -297,6 +299,13 @@ private fun LibrarySettingsSection(viewModel: SettingsViewModel) {
       subtitle = stringResource(R.string.setting_indexed_library_scrollbar_summary),
       checked = indexedScrollbarEnabled,
       onCheckedChange = viewModel::updateIndexedLibraryScrollbar
+    )
+
+    SettingsToggleItem(
+      title = stringResource(R.string.setting_group_artists_by_sort_album_artist),
+      subtitle = stringResource(R.string.setting_group_artists_by_sort_album_artist_summary),
+      checked = groupArtistsBySortAlbumArtist,
+      onCheckedChange = viewModel::updateGroupArtistsBySortAlbumArtist
     )
 
     SettingsToggleItem(

@@ -125,7 +125,7 @@ fun ArtistListItem(
     modifier = modifier,
     leadingContent = {
       ArtistPicture(
-        artist = artist.artist,
+        artist = artist.artworkArtist,
         connection = artistPictureConnection
       )
     },

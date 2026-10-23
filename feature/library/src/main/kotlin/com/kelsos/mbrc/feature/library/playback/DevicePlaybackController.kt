@@ -17,8 +17,8 @@ import com.kelsos.mbrc.core.common.playback.LocalQueueTrack
 import com.kelsos.mbrc.core.common.settings.PlaybackSettings
 import com.kelsos.mbrc.core.common.state.AppStatePublisher
 import com.kelsos.mbrc.core.common.state.BasicTrackInfo
-import com.kelsos.mbrc.core.common.state.PlayerState
 import com.kelsos.mbrc.core.common.state.PlaybackMode
+import com.kelsos.mbrc.core.common.state.PlayerState
 import com.kelsos.mbrc.core.common.state.PlayingPosition
 import com.kelsos.mbrc.core.common.state.Repeat
 import com.kelsos.mbrc.core.common.state.ShuffleMode
@@ -75,6 +75,7 @@ class DevicePlaybackController(
   private var muted = false
   private var volumeBeforeMute = 1f
   private var publishedTrackPath: String? = null
+
   @Volatile
   private var currentLocalTrackPath: String? = null
   private var lyricsJob: Job? = null
@@ -335,14 +336,17 @@ class DevicePlaybackController(
         player.shuffleModeEnabled = false
         player.repeatMode = Player.REPEAT_MODE_OFF
       }
+
       PlaybackMode.RepeatAll -> {
         player.shuffleModeEnabled = false
         player.repeatMode = Player.REPEAT_MODE_ALL
       }
+
       PlaybackMode.RepeatOne -> {
         player.shuffleModeEnabled = false
         player.repeatMode = Player.REPEAT_MODE_ONE
       }
+
       PlaybackMode.Shuffle -> {
         player.shuffleModeEnabled = true
         player.repeatMode = Player.REPEAT_MODE_OFF
@@ -1165,7 +1169,6 @@ class DevicePlaybackController(
     private const val FIELD_SEPARATOR = "\u001f"
     private const val TRACK_FIELD_COUNT = 10
   }
-
 }
 
 internal fun Track.toTrackDetails(): TrackDetails = TrackDetails(

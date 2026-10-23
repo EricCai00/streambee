@@ -1,12 +1,14 @@
 <?xml version="1.0" encoding="utf-8"?>
 <changelog>
   <version
-    version="2.4.0-dev1"
-    release="Sep 4, 2026">
-    <feature>Adds an optional Year library view with decade, year, and album drill-down navigation.</feature>
-    <feature>Adds an optional Language library view with language, genre-category, and album drill-down navigation using MusicBee Language metadata.</feature>
-    <feature>Lets you choose which of the six Library views are visible, with the original four views enabled by default.</feature>
-    <feature>Simplifies track menus with album, artist, and genre shortcuts, removes redundant play actions, and uses text-only Queue actions.</feature>
+    version="2.4.0"
+    release="Oct 23, 2026">
+    <feature>Adds optional Year and Language library views, with decade/year and language/genre-category drill-downs.</feature>
+    <feature>Adds an optional "Group artists by Sort Album Artist" setting. Sync with StreamBee Plugin 2.4.0 to group aliases, search original names, browse albums and queue the whole group. This setting is off by default and preserves original metadata and covers.</feature>
+    <feature>Lets you choose Library views, with Genres, Artists, Albums and Tracks enabled by default. Four or fewer tabs fill the screen evenly; additional tabs scroll with compact spacing.</feature>
+    <feature>Simplifies track and queue menus, adds album/artist/genre shortcuts, and combines sequential, repeat-all, repeat-one and shuffle into one playback-mode control.</feature>
+    <bug>Loads artist and genre-artist lists faster in large libraries while preserving multi-artist entries and search behavior.</bug>
+    <bug>Supports in-place upgrades from 2.3.0 and the 2.4.0 development builds while preserving your data and settings.</bug>
   </version>
   <version
     version="2.3.0"

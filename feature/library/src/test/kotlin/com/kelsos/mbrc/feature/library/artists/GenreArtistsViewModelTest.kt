@@ -1,3 +1,5 @@
+@file:OptIn(kotlinx.coroutines.ExperimentalCoroutinesApi::class)
+
 package com.kelsos.mbrc.feature.library.artists
 
 import androidx.paging.PagingData
@@ -15,6 +17,7 @@ import com.kelsos.mbrc.core.common.test.testDispatcherModule
 import com.kelsos.mbrc.core.common.utilities.AppError
 import com.kelsos.mbrc.core.common.utilities.Outcome
 import com.kelsos.mbrc.core.data.library.artist.Artist
+import com.kelsos.mbrc.core.data.library.artist.ArtistGroupingRepository
 import com.kelsos.mbrc.core.data.library.artist.ArtistRepository
 import com.kelsos.mbrc.core.queue.Queue
 import com.kelsos.mbrc.feature.library.queue.QueueHandler
@@ -22,8 +25,11 @@ import io.mockk.coEvery
 import io.mockk.coVerify
 import io.mockk.every
 import io.mockk.mockk
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
+import kotlinx.coroutines.test.setMain
 import org.junit.After
 import org.junit.Before
 import org.junit.Test
@@ -40,6 +46,7 @@ class GenreArtistsViewModelTest : KoinTest {
   private val testModule =
     module {
       single<ArtistRepository> { mockk(relaxed = true) }
+      single<ArtistGroupingRepository> { mockk(relaxed = true) }
       single<QueueHandler> { mockk(relaxed = true) }
       single<ConnectionStateFlow> { mockk(relaxed = true) }
       single<LibrarySettings> { mockk(relaxed = true) }
@@ -51,14 +58,17 @@ class GenreArtistsViewModelTest : KoinTest {
   private val queueHandler: QueueHandler by inject()
   private val connectionStateFlow: ConnectionStateFlow by inject()
   private val librarySettings: LibrarySettings by inject()
+  private val artistGroups: ArtistGroupingRepository by inject()
 
   @Before
   fun setUp() {
+    Dispatchers.setMain(testDispatcher)
     startKoin {
       modules(listOf(testModule, testDispatcherModule))
     }
 
     // Setup default mocks
+    every { librarySettings.groupArtistsBySortAlbumArtistFlow } returns flowOf(false)
     every { repository.getArtistByGenre(any(), any()) } returns flowOf(PagingData.empty())
     every { repository.getArtistByGenreList(any(), any()) } returns flowOf(emptyList())
     every { librarySettings.libraryTrackDefaultActionFlow } returns flowOf(TrackAction.PlayNow)
@@ -71,6 +81,18 @@ class GenreArtistsViewModelTest : KoinTest {
   @After
   fun tearDown() {
     stopKoin()
+    Dispatchers.resetMain()
+  }
+
+  @Test
+  fun `genre browsing uses genre scoped group membership when enabled`() = runTest(testDispatcher) {
+    val grouped = listOf(Artist("D-A-D", 0, groupKey = "D-A-D"))
+    every { librarySettings.groupArtistsBySortAlbumArtistFlow } returns flowOf(true)
+    every { artistGroups.available } returns flowOf(true)
+    every { artistGroups.artists("", SortOrder.ASC, 7) } returns flowOf(grouped)
+    viewModel.load(7)
+    testDispatcher.scheduler.advanceUntilIdle()
+    assertThat(viewModel.artists.value).isEqualTo(grouped)
   }
 
   @Test

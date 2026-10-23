@@ -28,7 +28,8 @@ val dataModule = module {
         MIGRATION_5_6,
         MIGRATION_6_7,
         MIGRATION_7_8,
-        MIGRATION_8_9
+        MIGRATION_8_9,
+        MIGRATION_9_10
       )
       .build()
   }
@@ -37,6 +38,7 @@ val dataModule = module {
   single { get<Database>().genreDao() }
   single { get<Database>().libraryGroupingDao() }
   single { get<Database>().artistDao() }
+  single { get<Database>().artistGroupingDao() }
   single { get<Database>().albumDao() }
   single { get<Database>().trackDao() }
   single { get<Database>().nowPlayingDao() }

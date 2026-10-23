@@ -9,6 +9,10 @@ import com.kelsos.mbrc.core.data.library.album.AlbumDao
 import com.kelsos.mbrc.core.data.library.album.AlbumEntity
 import com.kelsos.mbrc.core.data.library.artist.ArtistDao
 import com.kelsos.mbrc.core.data.library.artist.ArtistEntity
+import com.kelsos.mbrc.core.data.library.artist.ArtistGroupAlbumEntity
+import com.kelsos.mbrc.core.data.library.artist.ArtistGroupAliasEntity
+import com.kelsos.mbrc.core.data.library.artist.ArtistGroupEntity
+import com.kelsos.mbrc.core.data.library.artist.ArtistGroupingDao
 import com.kelsos.mbrc.core.data.library.genre.GenreDao
 import com.kelsos.mbrc.core.data.library.genre.GenreEntity
 import com.kelsos.mbrc.core.data.library.grouping.LibraryGroupingDao
@@ -33,7 +37,10 @@ import com.kelsos.mbrc.core.data.settings.ConnectionSettingsEntity
     PlaylistEntity::class,
     RadioStationEntity::class,
     ConnectionSettingsEntity::class,
-    PlaybackHistoryEntry::class
+    PlaybackHistoryEntry::class,
+    ArtistGroupEntity::class,
+    ArtistGroupAlbumEntity::class,
+    ArtistGroupAliasEntity::class
   ],
   version = VERSION
 )
@@ -43,6 +50,8 @@ abstract class Database : RoomDatabase() {
   abstract fun libraryGroupingDao(): LibraryGroupingDao
 
   abstract fun artistDao(): ArtistDao
+
+  abstract fun artistGroupingDao(): ArtistGroupingDao
 
   abstract fun albumDao(): AlbumDao
 
@@ -59,7 +68,7 @@ abstract class Database : RoomDatabase() {
   abstract fun playbackHistoryDao(): PlaybackHistoryDao
 
   companion object {
-    const val VERSION = 9
+    const val VERSION = 10
     const val NAME = "cache.db"
   }
 }

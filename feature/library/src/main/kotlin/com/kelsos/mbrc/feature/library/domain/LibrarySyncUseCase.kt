@@ -3,6 +3,7 @@ package com.kelsos.mbrc.feature.library.domain
 import com.kelsos.mbrc.core.common.utilities.AppError
 import com.kelsos.mbrc.core.common.utilities.Outcome
 import com.kelsos.mbrc.core.data.library.album.AlbumRepository
+import com.kelsos.mbrc.core.data.library.artist.ArtistGroupingRepository
 import com.kelsos.mbrc.core.data.library.artist.ArtistRepository
 import com.kelsos.mbrc.core.data.library.genre.GenreRepository
 import com.kelsos.mbrc.core.data.library.track.TrackRepository
@@ -44,7 +45,8 @@ class LibrarySyncUseCaseImpl(
   private val artistRepository: ArtistRepository,
   private val albumRepository: AlbumRepository,
   private val trackRepository: TrackRepository,
-  private val playlistRepository: PlaylistRepository
+  private val playlistRepository: PlaylistRepository,
+  private val artistGroups: ArtistGroupingRepository
 ) : LibrarySyncUseCase {
   private var running: Boolean = false
 
@@ -78,6 +80,7 @@ class LibrarySyncUseCaseImpl(
       playlistRepository.getRemote { current, total ->
         progress?.invoke(LibraryMediaType.Playlists, current, total)
       }
+      artistGroups.rebuild()
       Timber.v("Library refresh was complete")
       return Outcome.Success(syncStats())
     } catch (e: IOException) {

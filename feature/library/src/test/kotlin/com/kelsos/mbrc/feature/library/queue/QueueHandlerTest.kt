@@ -5,6 +5,7 @@ import com.kelsos.mbrc.core.common.settings.LibrarySettings
 import com.kelsos.mbrc.core.common.test.testDispatcher
 import com.kelsos.mbrc.core.common.test.testDispatchers
 import com.kelsos.mbrc.core.data.library.track.Track
+import com.kelsos.mbrc.core.data.library.track.TrackQuery
 import com.kelsos.mbrc.core.data.library.track.TrackRepository
 import com.kelsos.mbrc.core.networking.api.QueueApi
 import com.kelsos.mbrc.core.queue.Queue
@@ -105,5 +106,18 @@ class QueueHandlerTest {
       assertThat(result.isSuccess).isTrue()
       coVerify(exactly = 1) { devicePlayback.playTracks(listOf(outsideLibrary), 0) }
       coVerify(exactly = 0) { trackRepository.getByPath(any()) }
+    }
+
+  @Test
+  fun `artist group playback queries membership and passes original metadata to the player`() =
+    runTest(testDispatcher) {
+      val aliasTrack = track.copy(artist = "Singer", albumArtist = "D.A.D")
+      every { trackRepository.getTrackPaths(TrackQuery.ArtistGroup("D-A-D")) } returns
+        listOf(track.src)
+      coEvery { trackRepository.getByPath(track.src) } returns aliasTrack
+      coEvery { devicePlayback.playTracks(listOf(aliasTrack), 0) } returns true
+      assertThat(handler.queueArtistGroup(Queue.Now, "D-A-D").isSuccess).isTrue()
+      coVerify(exactly = 1) { devicePlayback.playTracks(listOf(aliasTrack), 0) }
+      coVerify(exactly = 0) { trackRepository.getTrackPaths(TrackQuery.Artist("D-A-D")) }
     }
 }

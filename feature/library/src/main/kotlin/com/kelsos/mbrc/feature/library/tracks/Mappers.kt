@@ -33,7 +33,8 @@ object TrackDtoMapper : Mapper<TrackDto, TrackEntity> {
     year = from.year,
     sortableYear = parseYear(from.year),
     loved = from.loved,
-    language = from.language
+    language = from.language,
+    sortAlbumArtist = from.sortAlbumArtist
   )
 }
 

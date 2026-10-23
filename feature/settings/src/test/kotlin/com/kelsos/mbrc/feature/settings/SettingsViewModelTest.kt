@@ -45,6 +45,7 @@ class SettingsViewModelTest : KoinTest {
   private val trackDefaultActionFlow = MutableStateFlow<TrackAction>(TrackAction.PlayNow)
   private val enabledLibraryViewsFlow = MutableStateFlow(LibraryView.DEFAULT)
   private val indexedLibraryScrollbarFlow = MutableStateFlow(true)
+  private val groupArtistsBySortAlbumArtistFlow = MutableStateFlow(false)
   private val albumListPlayButtonFlow = MutableStateFlow(true)
   private val albumGridPlayButtonFlow = MutableStateFlow(false)
   private val halfStarRatingFlow = MutableStateFlow(false)
@@ -70,6 +71,8 @@ class SettingsViewModelTest : KoinTest {
         this@SettingsViewModelTest.indexedLibraryScrollbarFlow
       every { albumListPlayButtonFlow } returns this@SettingsViewModelTest.albumListPlayButtonFlow
       every { albumGridPlayButtonFlow } returns this@SettingsViewModelTest.albumGridPlayButtonFlow
+      every { groupArtistsBySortAlbumArtistFlow } returns
+        this@SettingsViewModelTest.groupArtistsBySortAlbumArtistFlow
       every { halfStarRatingFlow } returns this@SettingsViewModelTest.halfStarRatingFlow
       every { showRatingOnPlayerFlow } returns this@SettingsViewModelTest.showRatingOnPlayerFlow
     }

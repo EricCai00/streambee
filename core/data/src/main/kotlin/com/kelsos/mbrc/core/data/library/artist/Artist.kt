@@ -7,7 +7,13 @@ import androidx.room.Index
 import androidx.room.PrimaryKey
 
 @Immutable
-data class Artist(val artist: String, val id: Long)
+data class Artist(
+  val artist: String,
+  val id: Long,
+  val groupKey: String? = null,
+  val sortName: String = artist,
+  val artworkArtist: String = artist
+)
 
 @Entity(
   tableName = "artist",

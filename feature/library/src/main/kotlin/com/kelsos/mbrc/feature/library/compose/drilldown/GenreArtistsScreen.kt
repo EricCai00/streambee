@@ -37,8 +37,8 @@ import com.kelsos.mbrc.feature.library.compose.SortBottomSheet
 import com.kelsos.mbrc.feature.library.compose.SortOption
 import com.kelsos.mbrc.feature.library.compose.components.ArtistListItem
 import com.kelsos.mbrc.feature.library.compose.components.rememberDefaultArtistPictureConnection
-import com.kelsos.mbrc.feature.minicontrol.MiniControl
 import com.kelsos.mbrc.feature.library.compose.tabs.alphabeticIndexLabel
+import com.kelsos.mbrc.feature.minicontrol.MiniControl
 import kotlinx.coroutines.flow.filterIsInstance
 import kotlinx.coroutines.flow.map
 import org.koin.androidx.compose.koinViewModel
@@ -114,9 +114,11 @@ fun GenreArtistsScreen(
         modifier = Modifier.weight(1f),
         emptyMessage = stringResource(R.string.artists_list_empty),
         emptyIcon = Icons.Default.Person,
-        key = { it.id },
+        key = { it.groupKey?.let { key -> "group:$key" } ?: it.id },
         scrollbarStyle = PagingScrollbarStyle.Indexed,
-        indexLabel = { artist -> alphabeticIndexLabel(artist.artist, ignoreLeadingThe = true) }
+        indexLabel = { artist ->
+          alphabeticIndexLabel(artist.sortName, ignoreLeadingThe = artist.groupKey == null)
+        }
       ) { artist ->
         ArtistListItem(
           artist = artist,

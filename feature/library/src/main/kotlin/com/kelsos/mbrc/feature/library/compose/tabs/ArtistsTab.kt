@@ -85,10 +85,10 @@ fun ArtistsTab(
       message = stringResource(R.string.artists_list_empty),
       icon = Icons.Default.Person
     ),
-    itemKey = { it.id },
+    itemKey = { it.groupKey?.let { key -> "group:$key" } ?: it.id },
     indexedScrollbar = indexedScrollbar,
     indexLabel = { artist ->
-      alphabeticIndexLabel(artist.artist, ignoreLeadingThe = true)
+      alphabeticIndexLabel(artist.sortName, ignoreLeadingThe = artist.groupKey == null)
     },
     modifier = modifier
   ) { artist ->

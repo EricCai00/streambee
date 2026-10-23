@@ -61,6 +61,7 @@ fun ArtistAlbumsScreen(
   onNavigateToAlbumTracks: (Album) -> Unit,
   onNavigateToPlayer: () -> Unit,
   snackbarHostState: SnackbarHostState,
+  groupKey: String? = null,
   modifier: Modifier = Modifier,
   viewModel: ArtistAlbumsViewModel = koinViewModel()
 ) {
@@ -82,8 +83,8 @@ fun ArtistAlbumsScreen(
   var showSortSheet by rememberSaveable { mutableStateOf(false) }
 
   // Load artist albums
-  LaunchedEffect(artistName) {
-    viewModel.load(artistName)
+  LaunchedEffect(artistName, groupKey) {
+    viewModel.load(artistName, groupKey)
   }
 
   LaunchedEffect(Unit) {
