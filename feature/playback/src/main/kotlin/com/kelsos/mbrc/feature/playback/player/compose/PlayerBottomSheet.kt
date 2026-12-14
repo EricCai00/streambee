@@ -24,6 +24,9 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
@@ -37,6 +40,7 @@ import org.koin.androidx.compose.koinViewModel
 @Composable
 fun PlayerBottomSheet(
   isScrobbling: Boolean,
+  playingTrackPath: String,
   onScrobbleToggle: () -> Unit,
   onShowTrackDetails: () -> Unit,
   onGoToAlbum: (() -> Unit)?,
@@ -49,6 +53,7 @@ fun PlayerBottomSheet(
   val sheetState = rememberModalBottomSheetState()
   val rating by viewModel.rating.collectAsStateWithLifecycle(initialValue = null)
   val halfStarEnabled by viewModel.halfStarEnabled.collectAsStateWithLifecycle()
+  var ratingSaveFailed by remember(playingTrackPath) { mutableStateOf(false) }
 
   ModalBottomSheet(
     onDismissRequest = onDismiss,
@@ -217,10 +222,22 @@ fun PlayerBottomSheet(
       // Rating bar with bomb, stars, and clear
       RatingBar(
         rating = rating,
-        onRatingChange = { viewModel.changeRating(it) },
+        onRatingChange = { value ->
+          ratingSaveFailed = false
+          viewModel.changeRating(value, playingTrackPath) { saved -> ratingSaveFailed = !saved }
+        },
         halfStarEnabled = halfStarEnabled,
         modifier = Modifier.fillMaxWidth()
       )
+
+      if (ratingSaveFailed) {
+        Text(
+          text = stringResource(R.string.rating_save_failed),
+          color = MaterialTheme.colorScheme.error,
+          style = MaterialTheme.typography.bodySmall,
+          modifier = Modifier.padding(top = 8.dp)
+        )
+      }
 
       Spacer(modifier = Modifier.height(8.dp))
     }

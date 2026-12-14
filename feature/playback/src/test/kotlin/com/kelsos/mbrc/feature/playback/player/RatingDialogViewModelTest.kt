@@ -3,7 +3,10 @@ package com.kelsos.mbrc.feature.playback.player
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import app.cash.turbine.test
 import com.google.common.truth.Truth.assertThat
-import com.kelsos.mbrc.core.common.state.AppStateFlow
+import com.kelsos.mbrc.core.common.playback.LocalPlaybackController
+import com.kelsos.mbrc.core.common.state.AppState
+import com.kelsos.mbrc.core.common.state.AppStatePublisher
+import com.kelsos.mbrc.core.common.state.BasicTrackInfo
 import com.kelsos.mbrc.core.common.state.LfmRating
 import com.kelsos.mbrc.core.common.state.TrackRating
 import com.kelsos.mbrc.core.common.test.testDispatcher
@@ -11,6 +14,7 @@ import com.kelsos.mbrc.core.common.test.testDispatcherModule
 import com.kelsos.mbrc.core.networking.protocol.base.Protocol
 import com.kelsos.mbrc.core.networking.protocol.usecases.UserActionUseCase
 import com.kelsos.mbrc.feature.settings.domain.SettingsManager
+import io.mockk.coEvery
 import io.mockk.coVerify
 import io.mockk.every
 import io.mockk.mockk
@@ -33,15 +37,15 @@ import org.koin.test.inject
 @RunWith(AndroidJUnit4::class)
 class RatingDialogViewModelTest : KoinTest {
 
-  private val trackRatingFlow = MutableStateFlow(TrackRating())
+  private val appState = AppState()
   private val halfStarRatingFlow = MutableStateFlow(false)
+  private val localPlaybackController: LocalPlaybackController = mockk(relaxed = true) {
+    every { currentTrackPath } returns null
+  }
 
   private val testModule = module {
-    single<AppStateFlow> {
-      mockk(relaxed = true) {
-        every { playingTrackRating } returns trackRatingFlow
-      }
-    }
+    single<AppStatePublisher> { appState }
+    single<LocalPlaybackController> { localPlaybackController }
     single<UserActionUseCase> { mockk(relaxed = true) }
     single<SettingsManager> {
       mockk(relaxed = true) {
@@ -78,10 +82,10 @@ class RatingDialogViewModelTest : KoinTest {
     viewModel.rating.test {
       assertThat(awaitItem()).isNull()
 
-      trackRatingFlow.emit(TrackRating(rating = 3.5f))
+      appState.updateTrackRating(TrackRating(rating = 3.5f))
       assertThat(awaitItem()).isEqualTo(3.5f)
 
-      trackRatingFlow.emit(TrackRating(rating = 5.0f))
+      appState.updateTrackRating(TrackRating(rating = 5.0f))
       assertThat(awaitItem()).isEqualTo(5.0f)
     }
   }
@@ -91,7 +95,7 @@ class RatingDialogViewModelTest : KoinTest {
     viewModel.rating.test {
       assertThat(awaitItem()).isNull()
 
-      trackRatingFlow.emit(TrackRating(rating = 0f))
+      appState.updateTrackRating(TrackRating(rating = 0f))
       assertThat(awaitItem()).isEqualTo(0f)
     }
   }
@@ -169,15 +173,15 @@ class RatingDialogViewModelTest : KoinTest {
       assertThat(awaitItem()).isNull()
 
       // Emit same rating multiple times - should only receive once
-      trackRatingFlow.emit(TrackRating(rating = 3.0f))
+      appState.updateTrackRating(TrackRating(rating = 3.0f))
       assertThat(awaitItem()).isEqualTo(3.0f)
 
       // Same rating value should not emit again
-      trackRatingFlow.emit(TrackRating(rating = 3.0f, lfmRating = LfmRating.Loved))
+      appState.updateTrackRating(TrackRating(rating = 3.0f, lfmRating = LfmRating.Loved))
       expectNoEvents()
 
       // Different rating should emit
-      trackRatingFlow.emit(TrackRating(rating = 4.0f))
+      appState.updateTrackRating(TrackRating(rating = 4.0f))
       assertThat(awaitItem()).isEqualTo(4.0f)
     }
   }
@@ -202,15 +206,12 @@ class RatingDialogViewModelTest : KoinTest {
   fun `viewModel should request current rating on init`() = runTest(testDispatcher) {
     // Create mocks directly to verify init behavior
     val mockUserActionUseCase: UserActionUseCase = mockk(relaxed = true)
-    val mockAppState: AppStateFlow = mockk(relaxed = true) {
-      every { playingTrackRating } returns MutableStateFlow(TrackRating())
-    }
     val mockSettingsManager: SettingsManager = mockk(relaxed = true) {
       every { halfStarRatingFlow } returns MutableStateFlow(false)
     }
 
     // Create ViewModel - this triggers init block
-    RatingDialogViewModel(mockUserActionUseCase, mockAppState, mockSettingsManager)
+    RatingDialogViewModel(mockUserActionUseCase, appState, mockSettingsManager, localPlaybackController)
     advanceUntilIdle()
 
     // Verify that init requested the current rating
@@ -220,6 +221,44 @@ class RatingDialogViewModelTest : KoinTest {
           it.protocol == Protocol.NowPlayingRating && it.data == true
         }
       )
+    }
+  }
+
+  @Test
+  fun `phone ratings target the selected path and follow confirmed track state`() = runTest(testDispatcher) {
+    val trackPath = "D:/Music/phone-track.flac"
+    appState.updatePlayingTrack(BasicTrackInfo(path = trackPath))
+    every { localPlaybackController.hasLocalPlayback } returns true
+    every { localPlaybackController.currentTrackPath } returns trackPath
+    coEvery { localPlaybackController.setTrackRating(trackPath, 4f) } returns true
+    coEvery { localPlaybackController.setTrackRating(trackPath, null) } returns false
+
+    viewModel.rating.test {
+      assertThat(awaitItem()).isNull()
+      viewModel.changeRating(4f)
+      advanceUntilIdle()
+      expectNoEvents()
+      coVerify { localPlaybackController.setTrackRating(trackPath, 4f) }
+      coVerify(exactly = 0) { userActionUseCase.perform(any()) }
+
+      appState.updateTrackRating(TrackRating(rating = 4f))
+      assertThat(awaitItem()).isEqualTo(4f)
+
+      var saved = true
+      viewModel.changeRating(null) { saved = it }
+      advanceUntilIdle()
+      assertThat(saved).isFalse()
+      expectNoEvents()
+
+      viewModel.changeRating(1f, "D:/Music/previous-track.flac")
+      advanceUntilIdle()
+      coVerify(exactly = 0) { localPlaybackController.setTrackRating(any(), 1f) }
+      coVerify(exactly = 0) { userActionUseCase.perform(any()) }
+
+      appState.updateTrackRating(TrackRating())
+      assertThat(awaitItem()).isNull()
+      appState.updateTrackRating(TrackRating(rating = 2.5f))
+      assertThat(awaitItem()).isEqualTo(2.5f)
     }
   }
 }

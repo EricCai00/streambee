@@ -167,6 +167,7 @@ fun PlayerScreen(
   if (showBottomSheet) {
     PlayerBottomSheet(
       isScrobbling = isScrobbling,
+      playingTrackPath = playingTrack.path,
       onScrobbleToggle = viewModel.actions.toggleScrobbling,
       onShowTrackDetails = {
         viewModel.refreshTrackDetails()

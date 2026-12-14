@@ -1,6 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
 <changelog>
   <version
+    version="2.4.1"
+    release="Dec 14, 2026">
+    <bug>Loads the MusicBee star rating for each track streamed to the phone and saves edits to that same track with StreamBee Plugin 2.4.1.</bug>
+  </version>
+  <version
     version="2.4.0"
     release="Oct 23, 2026">
     <feature>Adds optional Year and Language library views, with decade/year and language/genre-category drill-downs.</feature>

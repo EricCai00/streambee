@@ -90,8 +90,8 @@ val buildTimeProvider = providers.provider {
   df.format(Date())
 }
 
-val appVersionName = "2.4.0"
-val appVersionCode = 245
+val appVersionName = "2.4.1"
+val appVersionCode = 247
 val minSDKVersion = 23
 val compileSDKVersion = 36
 

@@ -3,6 +3,11 @@ Changelog
 
 ## [Unreleased]
 
+## [2.4.1] - 2026-12-14
+
+### Fixed
+- Loads the MusicBee star rating for each track streamed to the phone and saves edits to that same track with StreamBee Plugin 2.4.1. ([#2](https://github.com/EricCai00/streambee/issues/2))
+
 ## [2.4.0] - 2026-10-23
 
 ### Added

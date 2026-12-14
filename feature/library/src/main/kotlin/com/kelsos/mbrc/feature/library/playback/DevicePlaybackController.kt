@@ -17,12 +17,14 @@ import com.kelsos.mbrc.core.common.playback.LocalQueueTrack
 import com.kelsos.mbrc.core.common.settings.PlaybackSettings
 import com.kelsos.mbrc.core.common.state.AppStatePublisher
 import com.kelsos.mbrc.core.common.state.BasicTrackInfo
+import com.kelsos.mbrc.core.common.state.LfmRating
 import com.kelsos.mbrc.core.common.state.PlaybackMode
 import com.kelsos.mbrc.core.common.state.PlayerState
 import com.kelsos.mbrc.core.common.state.PlayingPosition
 import com.kelsos.mbrc.core.common.state.Repeat
 import com.kelsos.mbrc.core.common.state.ShuffleMode
 import com.kelsos.mbrc.core.common.state.TrackDetails
+import com.kelsos.mbrc.core.common.state.TrackRating
 import com.kelsos.mbrc.core.common.utilities.coroutines.AppCoroutineDispatchers
 import com.kelsos.mbrc.core.data.history.PlaybackHistoryDao
 import com.kelsos.mbrc.core.data.history.PlaybackHistoryEntry
@@ -65,6 +67,7 @@ class DevicePlaybackController(
   private val queueStateFile = File(appContext.filesDir, QUEUE_STATE_FILE)
   private val atomicQueueFile = AtomicFile(queueStateFile)
   private val queueFileMutex = Mutex()
+  private val ratingRequestMutex = Mutex()
   private val statePreferences =
     appContext.getSharedPreferences(PLAYBACK_STATE_PREFS, Context.MODE_PRIVATE)
   private val _queue = MutableStateFlow<List<LocalQueueTrack>>(emptyList())
@@ -75,11 +78,13 @@ class DevicePlaybackController(
   private var muted = false
   private var volumeBeforeMute = 1f
   private var publishedTrackPath: String? = null
+  private var publishedTrackUri: Uri? = null
 
   @Volatile
   private var currentLocalTrackPath: String? = null
   private var lyricsJob: Job? = null
   private var favoriteJob: Job? = null
+  private var ratingLoadJob: Job? = null
   private var queueFillJob: Job? = null
   private var queuePersistenceJob: Job? = null
   private var logicalQueue: List<Track> = emptyList()
@@ -279,10 +284,12 @@ class DevicePlaybackController(
     loadedEndIndexExclusive = 0
     currentLocalTrackPath = null
     publishedTrackPath = null
+    publishedTrackUri = null
     lyricsJob?.cancel()
     favoriteJob?.cancel()
+    ratingLoadJob?.cancel()
     appState.updateLyrics(emptyList())
-    appState.updateTrackRating(com.kelsos.mbrc.core.common.state.TrackRating())
+    appState.updateTrackRating(TrackRating())
     appState.updateTrackDetails(TrackDetails.EMPTY)
     queueRevision += 1
     _queue.value = emptyList()
@@ -395,19 +402,19 @@ class DevicePlaybackController(
       favoriteJob?.cancel()
       favoriteJob = scope.launch {
         if (setFavoriteForPath(trackPath, loved) && appState.playingTrack.value.path == trackPath) {
-          appState.updateTrackRating(
-            com.kelsos.mbrc.core.common.state.TrackRating(
-              lfmRating = if (loved) {
-                com.kelsos.mbrc.core.common.state.LfmRating.Loved
-              } else {
-                com.kelsos.mbrc.core.common.state.LfmRating.Normal
-              }
-            )
-          )
+          publishFavorite(loved)
         }
       }
     }
   }
+
+  override suspend fun setTrackRating(trackPath: String, rating: Float?): Boolean =
+    withContext(dispatchers.main) {
+      val stream = player.currentMediaItem
+        ?.takeIf { it.mediaId == trackPath }
+        ?.localConfiguration?.uri ?: return@withContext false
+      syncTrackRating(stream, rating?.toString().orEmpty())
+    }
 
   private suspend fun startQueue(
     tracks: List<Track>,
@@ -598,15 +605,7 @@ class DevicePlaybackController(
       val currentLoved = fetchFavorite(path) ?: return@launch
       val loved = !currentLoved
       if (setFavoriteForPath(path, loved) && publishedTrackPath == path) {
-        appState.updateTrackRating(
-          com.kelsos.mbrc.core.common.state.TrackRating(
-            lfmRating = if (loved) {
-              com.kelsos.mbrc.core.common.state.LfmRating.Loved
-            } else {
-              com.kelsos.mbrc.core.common.state.LfmRating.Normal
-            }
-          )
-        )
+        publishFavorite(loved)
       }
     }
   }
@@ -725,6 +724,13 @@ class DevicePlaybackController(
       ?: itemPath?.let { path -> logicalQueue.firstOrNull { it.src == path } }
     if (track != null) {
       currentLocalTrackPath = track.src
+      val stream = item?.localConfiguration?.uri
+      val trackChanged = publishedTrackPath != track.src || publishedTrackUri != stream
+      if (trackChanged) {
+        publishedTrackPath = track.src
+        publishedTrackUri = stream
+        appState.updateTrackRating(TrackRating())
+      }
       val duration = player.duration.takeIf { it != C.TIME_UNSET && it > 0 } ?: 0L
       appState.updatePlayingTrack(
         BasicTrackInfo(
@@ -737,11 +743,12 @@ class DevicePlaybackController(
           duration = duration
         )
       )
-      if (publishedTrackPath != track.src) {
-        publishedTrackPath = track.src
+      if (trackChanged) {
         appState.updateTrackDetails(track.toTrackDetails())
         loadLyrics(track.src)
         loadFavorite(track.src)
+        ratingLoadJob?.cancel()
+        ratingLoadJob = stream?.let { scope.launch { syncTrackRating(it) } }
       }
     } else if (itemPath != null || currentLocalTrackPath == null) {
       // Media3 can briefly expose the current item without its tag while a
@@ -750,6 +757,9 @@ class DevicePlaybackController(
       currentLocalTrackPath = itemPath
       if (publishedTrackPath != null) {
         publishedTrackPath = null
+        publishedTrackUri = null
+        ratingLoadJob?.cancel()
+        appState.updateTrackRating(TrackRating())
         appState.updateTrackDetails(TrackDetails.EMPTY)
       }
     }
@@ -1003,24 +1013,55 @@ class DevicePlaybackController(
   }
 
   private fun loadFavorite(path: String) {
-    appState.updateTrackRating(com.kelsos.mbrc.core.common.state.TrackRating())
     favoriteJob?.cancel()
     favoriteJob = scope.launch {
       fetchFavorite(path)?.let { loved ->
-        if (publishedTrackPath == path) {
-          appState.updateTrackRating(
-            com.kelsos.mbrc.core.common.state.TrackRating(
-              lfmRating = if (loved) {
-                com.kelsos.mbrc.core.common.state.LfmRating.Loved
-              } else {
-                com.kelsos.mbrc.core.common.state.LfmRating.Normal
-              }
-            )
-          )
-        }
+        if (publishedTrackPath == path) publishFavorite(loved)
       }
     }
   }
+
+  private fun publishFavorite(loved: Boolean) {
+    val lfmRating = if (loved) LfmRating.Loved else LfmRating.Normal
+    appState.updateTrackRating(appState.playingTrackRating.value.copy(lfmRating = lfmRating))
+  }
+
+  // Keep successive writes in order and prevent an earlier read from replacing a saved rating.
+  private suspend fun syncTrackRating(stream: Uri, valueToWrite: String? = null): Boolean =
+    ratingRequestMutex.withLock {
+      val storedValue = requestTrackRating(stream, valueToWrite) ?: return@withLock false
+      val rating = storedValue.toFloatOrNull()?.takeIf { it in 0f..5f }
+      if (storedValue.isNotEmpty() && rating == null) return@withLock false
+
+      if (publishedTrackUri == stream) {
+        appState.updateTrackRating(appState.playingTrackRating.value.copy(rating = rating))
+      }
+      true
+    }
+
+  private suspend fun requestTrackRating(stream: Uri, valueToWrite: String?): String? =
+    withContext(dispatchers.io) {
+      val encodedTrack = stream.lastPathSegment ?: return@withContext null
+      val uri = stream.buildUpon().path("/rating").appendPath(encodedTrack).apply {
+        if (valueToWrite != null) appendQueryParameter("value", valueToWrite)
+      }.build()
+
+      runCatching {
+        val connection = URL(uri.toString()).openConnection() as HttpURLConnection
+        try {
+          connection.requestMethod = if (valueToWrite == null) "GET" else "PUT"
+          connection.connectTimeout = STREAM_CHECK_TIMEOUT_MS
+          connection.readTimeout = STREAM_CHECK_TIMEOUT_MS
+          connection.useCaches = false
+          if (connection.responseCode != HttpURLConnection.HTTP_OK) return@runCatching null
+
+          connection.inputStream.bufferedReader(StandardCharsets.US_ASCII).use { it.readText() }
+        } finally {
+          connection.disconnect()
+        }
+      }.onFailure { Timber.w(it, "Failed to synchronize star rating for local playback") }
+        .getOrNull()
+    }
 
   private suspend fun fetchFavorite(path: String): Boolean? = withContext(dispatchers.io) {
     val connectionSettings = connectionProvider.getDefault() ?: return@withContext null

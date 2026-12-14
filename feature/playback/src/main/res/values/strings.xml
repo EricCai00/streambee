@@ -78,6 +78,7 @@
   <string name="rating_clear">Clear rating</string>
   <string name="rating_bomb">Bomb rating</string>
   <string name="rating_clear_description">Clear rating</string>
+  <string name="rating_save_failed">Could not save the star rating in MusicBee.</string>
   <string name="rating_star_description">%1$.1f star rating</string>
 
   <!-- Track Details -->

@@ -44,4 +44,7 @@ interface LocalPlaybackController {
 
   /** Updates the loved state for this exact MusicBee library path. */
   fun setFavorite(trackPath: String, loved: Boolean)
+
+  /** Saves the current phone track's star rating in MusicBee. Null clears it. */
+  suspend fun setTrackRating(trackPath: String, rating: Float?): Boolean
 }
