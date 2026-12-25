@@ -3,6 +3,10 @@ Changelog
 
 ## [Unreleased]
 
+## [2.5.0-dev1] - 2026-12-25
+
+- Paired with StreamBee Plugin 2.5.0-dev1, which adds playlist and metadata editing APIs. This build keeps the existing Android controls.
+
 ## [2.4.1] - 2026-12-14
 
 ### Fixed
